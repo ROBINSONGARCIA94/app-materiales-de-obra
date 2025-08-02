@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Materiales de Obra</title>
+    <!-- Incluye el CDN de Tailwind CSS para un diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos personalizados para el fondo y la transición */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-image: url('https://placehold.co/1920x1080/4a5568/ffffff?text=Ingenieria+Civil'); /* Imagen de fondo */
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #ffffff;
+        }
+        .bg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+        .glass-card {
+            background-color: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 1.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .transition-opacity-transform {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+        /* Estilos para el modal */
+        .modal {
+            display: none; /* Oculto por defecto */
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: rgba(45, 55, 72, 0.9);
+            margin: auto;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 80%;
+            max-width: 500px;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Capa de superposición para la imagen de fondo -->
+    <div class="bg-overlay"></div>
+
+    <!-- Contenedor principal de la aplicación -->
+    <div id="app-container" class="relative z-10 p-8 w-11/12 md:w-3/4 lg:w-1/2">
+        
+        <!-- Pantalla de inicio de sesión -->
+        <div id="login-screen" class="transition-opacity-transform opacity-100 scale-100">
+            <div class="glass-card p-10 md:p-12 text-center">
+                <div class="text-4xl md:text-5xl font-bold mb-4">
+                    Bienvenido al Sistema de Control de Obra
+                </div>
+                <p class="text-white text-opacity-80 text-lg mb-8">
+                    Por favor, inicia sesión para continuar.
+                </p>
+                
+                <form id="login-form" class="space-y-6">
+                    <div>
+                        <input
+                            type="text"
+                            id="username"
+                            placeholder="Usuario"
+                            class="w-full p-4 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 focus:outline-none focus:ring-2 focus:ring-white transition-all duration-300"
+                            required
+                        />
+                    </div>
+                    <div>
+                        <input
+                            type="password"
+                            id="password"
+                            placeholder="Contraseña"
+                            class="w-full p-4 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 focus:outline-none focus:ring-2 focus:ring-white transition-all duration-300"
+                            required
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        class="w-full p-4 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold text-lg hover:from-blue-600 hover:to-indigo-700 transition-all duration-300 transform hover:scale-105"
+                    >
+                        Ingresar
+                    </button>
+                    <p id="error-message" class="text-red-400 mt-4 hidden">
+                        Usuario o contraseña incorrectos.
+                    </p>
+                </form>
+            </div>
+        </div>
+
+        <!-- Pantalla del panel principal (Dashboard) -->
+        <div id="dashboard-screen" class="transition-opacity-transform opacity-0 scale-95 absolute inset-0 hidden">
+            <div class="glass-card p-8 md:p-12">
+                <div class="flex justify-between items-center mb-8">
+                    <h1 class="text-3xl md:text-4xl font-bold">Panel de Control</h1>
+                    <button id="logout-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300 transform hover:scale-105">
+                        Cerrar Sesión
+                    </button>
+                </div>
+                
+                <p class="text-white text-opacity-80 text-lg mb-8">
+                    Selecciona un módulo para gestionar los materiales de la obra.
+                </p>
+
+                <!-- Módulos de la aplicación -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Módulo 1: Inventario de Materiales -->
+                    <div id="module-inventory" class="bg-white bg-opacity-20 p-6 rounded-xl flex flex-col items-center text-center hover:bg-opacity-30 transition-all duration-300 transform hover:scale-105 cursor-pointer">
+                        <!-- Icono de un inventario (Inline SVG) -->
+                        <svg class="w-16 h-16 mb-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v2a2 2 0 01-2 2m0-6V7a2 2 0 00-2-2H7a2 2 0 00-2 2v2m0 0a2 2 0 012-2h10a2 2 0 012 2m-6 0v6m-3-3h6"></path>
+                        </svg>
+                        <span class="text-xl font-semibold">Inventario de Materiales</span>
+                    </div>
+
+                    <!-- Módulo 2: Entrada de Materiales -->
+                    <div id="module-entry" class="bg-white bg-opacity-20 p-6 rounded-xl flex flex-col items-center text-center hover:bg-opacity-30 transition-all duration-300 transform hover:scale-105 cursor-pointer">
+                        <!-- Icono de entrada (Inline SVG) -->
+                        <svg class="w-16 h-16 mb-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span class="text-xl font-semibold">Entrada de Materiales</span>
+                    </div>
+
+                    <!-- Módulo 3: Salida de Materiales -->
+                    <div id="module-exit" class="bg-white bg-opacity-20 p-6 rounded-xl flex flex-col items-center text-center hover:bg-opacity-30 transition-all duration-300 transform hover:scale-105 cursor-pointer">
+                        <!-- Icono de salida (Inline SVG) -->
+                        <svg class="w-16 h-16 mb-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span class="text-xl font-semibold">Salida de Materiales</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pantalla de Inventario -->
+        <div id="inventory-screen" class="transition-opacity-transform opacity-0 scale-95 absolute inset-0 hidden">
+            <div class="glass-card p-8 md:p-12">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold">Inventario de Materiales</h2>
+                    <button id="back-to-dashboard-1" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300 transform hover:scale-105">
+                        Volver
+                    </button>
+                </div>
+                <div class="overflow-x-auto rounded-xl">
+                    <table class="min-w-full bg-white bg-opacity-10 text-white">
+                        <thead class="bg-white bg-opacity-20">
+                            <tr>
+                                <th class="py-3 px-6 text-left text-sm font-semibold uppercase tracking-wider">Nombre</th>
+                                <th class="py-3 px-6 text-left text-sm font-semibold uppercase tracking-wider">Cantidad</th>
+                                <th class="py-3 px-6 text-left text-sm font-semibold uppercase tracking-wider">Unidad</th>
+                                <th class="py-3 px-6 text-left text-sm font-semibold uppercase tracking-wider">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body" class="divide-y divide-gray-700">
+                            <!-- Los materiales se insertarán aquí dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pantalla de Entrada de Materiales -->
+        <div id="entry-screen" class="transition-opacity-transform opacity-0 scale-95 absolute inset-0 hidden">
+            <div class="glass-card p-8 md:p-12">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold">Entrada de Materiales</h2>
+                    <button id="back-to-dashboard-2" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300 transform hover:scale-105">
+                        Volver
+                    </button>
+                </div>
+                <form id="entry-form" class="space-y-6">
+                    <div>
+                        <label for="material-name-entry" class="block text-white text-lg mb-2">Nombre del Material</label>
+                        <input type="text" id="material-name-entry" placeholder="Cemento, Varilla, Arena..." class="w-full p-4 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 focus:outline-none focus:ring-2 focus:ring-white transition-all duration-300" required>
+                    </div>
+                    <div>
+                        <label for="material-quantity-entry" class="block text-white text-lg mb-2">Cantidad</label>
+                        <input type="number" id="material-quantity-entry" placeholder="Cantidad a agregar" class="w-full p-4 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 focus:outline-none focus:ring-2 focus:ring-white transition-all duration-300" required>
+                    </div>
+                    <div>
+                        <label for="material-unit-entry" class="block text-white text-lg mb-2">Unidad de Medida</label>
+                        <input type="text" id="material-unit-entry" placeholder="kg, m, bulto..." class="w-full p-4 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 focus:outline-none focus:ring-2 focus:ring-white transition-all duration-300" required>
+                    </div>
+                    <div>
+                        <label for="registering-user-entry" class="block text-white text-lg mb-2">Usuario que Registra</label>
+                        <input type="text" id="registering-user-entry" placeholder="Nombre del usuario" class="w-full p-4 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 focus:outline-none focus:ring-2 focus:ring-white transition-all duration-300" required>
+                    </div>
+                    <button type="submit" class="w-full p-4 rounded-xl bg-green-500 hover:bg-green-600 text-white font-bold text-lg transition-all duration-300 transform hover:scale-105">
+                        Registrar Entrada
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Pantalla de Salida de Materiales -->
+        <div id="exit-screen" class="transition-opacity-transform opacity-0 scale-95 absolute inset-0 hidden">
+            <div class="glass-card p-8 md:p-12">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold">Salida de Materiales</h2>
+                    <button id="back-to-dashboard-3" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300 transform hover:scale-105">
+                        Volver
+                    </button>
+                </div>
+                <form id="exit-form" class="space-y-6">
+                    <div>
+                        <label for="material-name-exit" class="block text-white text-lg mb-2">Nombre del Material</label>
+                        <input type="text" id="material-name-exit" placeholder="Cemento, Varilla, Arena..." class="w-full p-4 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 focus:outline-none focus:ring-2 focus:ring-white transition-all duration-300" required>
+                    </div>
+                    <div>
+                        <label for="material-quantity-exit" class="block text-white text-lg mb-2">Cantidad</label>
+                        <input type="number" id="material-quantity-exit" placeholder="Cantidad a retirar" class="w-full p-4 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 focus:outline-none focus:ring-2 focus:ring-white transition-all duration-300" required>
+                    </div>
+                    <div>
+                        <label for="receiving-user-exit" class="block text-white text-lg mb-2">Usuario que Recibe</label>
+                        <input type="text" id="receiving-user-exit" placeholder="Nombre del usuario" class="w-full p-4 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 focus:outline-none focus:ring-2 focus:ring-white transition-all duration-300" required>
+                    </div>
+                    <button type="submit" class="w-full p-4 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold text-lg transition-all duration-300 transform hover:scale-105">
+                        Registrar Salida
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal para mensajes de error y confirmación -->
+    <div id="app-modal" class="modal">
+        <div id="modal-content" class="modal-content">
+            <p id="modal-message" class="text-lg mb-4"></p>
+            <div id="modal-buttons" class="flex justify-center space-x-4">
+                <!-- Botones se insertan aquí -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Muestra u oculta una pantalla con una transición suave
+        function showScreen(screenToShow, screenToHide) {
+            screenToHide.style.opacity = '0';
+            screenToHide.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                screenToHide.classList.add('hidden');
+                screenToShow.classList.remove('hidden');
+                setTimeout(() => {
+                    screenToShow.style.opacity = '1';
+                    screenToShow.style.transform = 'scale(1)';
+                }, 50);
+            }, 500);
+        }
+
+        // Muestra un modal con un mensaje y botones personalizados
+        function showModal(message, isConfirmation = false, onConfirm = null) {
+            const modal = document.getElementById('app-modal');
+            const modalMessage = document.getElementById('modal-message');
+            const modalButtons = document.getElementById('modal-buttons');
+            modalMessage.textContent = message;
+            modalButtons.innerHTML = ''; // Limpia los botones anteriores
+
+            if (isConfirmation) {
+                // Botón de Confirmar
+                const confirmButton = document.createElement('button');
+                confirmButton.textContent = 'Confirmar';
+                confirmButton.className = 'bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300';
+                confirmButton.onclick = () => {
+                    if (onConfirm) onConfirm();
+                    closeModal();
+                };
+                modalButtons.appendChild(confirmButton);
+
+                // Botón de Cancelar
+                const cancelButton = document.createElement('button');
+                cancelButton.textContent = 'Cancelar';
+                cancelButton.className = 'bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300';
+                cancelButton.onclick = () => closeModal();
+                modalButtons.appendChild(cancelButton);
+            } else {
+                // Botón de Aceptar
+                const acceptButton = document.createElement('button');
+                acceptButton.textContent = 'Aceptar';
+                acceptButton.className = 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300';
+                acceptButton.onclick = () => closeModal();
+                modalButtons.appendChild(acceptButton);
+            }
+            
+            modal.style.display = 'flex';
+        }
+
+        // Cierra el modal
+        function closeModal() {
+            const modal = document.getElementById('app-modal');
+            modal.style.display = 'none';
+        }
+
+        // --- Data en memoria (simula una base de datos) ---
+        let materials = [
+            { id: 1, name: 'Cemento', quantity: 50, unit: 'bultos' },
+            { id: 2, name: 'Varilla', quantity: 200, unit: 'metros' },
+            { id: 3, name: 'Arena', quantity: 10, unit: 'toneladas' }
+        ];
+        let nextMaterialId = materials.length + 1;
+
+        // Función para renderizar la tabla del inventario
+        function renderInventory() {
+            const tableBody = document.getElementById('inventory-table-body');
+            tableBody.innerHTML = '';
+            materials.forEach(material => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-white hover:bg-opacity-20';
+                row.innerHTML = `
+                    <td class="py-3 px-6 whitespace-nowrap">${material.name}</td>
+                    <td class="py-3 px-6 whitespace-nowrap">${material.quantity}</td>
+                    <td class="py-3 px-6 whitespace-nowrap">${material.unit}</td>
+                    <td class="py-3 px-6 whitespace-nowrap">
+                        <button onclick="editMaterial(${material.id})" class="text-yellow-400 hover:text-yellow-500 font-bold mr-2">Editar</button>
+                        <button onclick="deleteMaterial(${material.id})" class="text-red-400 hover:text-red-500 font-bold">Eliminar</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Función para manejar la edición de un material (por ahora, solo muestra un mensaje)
+        function editMaterial(id) {
+            const material = materials.find(m => m.id === id);
+            showModal(`Editando material: ${material.name}. (Funcionalidad de edición completa por implementar)`);
+        }
+
+        // Función para manejar la eliminación de un material
+        function deleteMaterial(id) {
+            const material = materials.find(m => m.id === id);
+            showModal(`¿Estás seguro de que quieres eliminar el material: ${material.name}?`, true, () => {
+                materials = materials.filter(m => m.id !== id);
+                renderInventory();
+                showModal('Material eliminado correctamente.');
+            });
+        }
+        
+        // --- Handlers de eventos ---
+
+        // Obtener elementos del DOM
+        const loginScreen = document.getElementById('login-screen');
+        const dashboardScreen = document.getElementById('dashboard-screen');
+        const inventoryScreen = document.getElementById('inventory-screen');
+        const entryScreen = document.getElementById('entry-screen');
+        const exitScreen = document.getElementById('exit-screen');
+        
+        const loginForm = document.getElementById('login-form');
+        const logoutButton = document.getElementById('logout-button');
+        const errorMessage = document.getElementById('error-message');
+
+        const moduleInventory = document.getElementById('module-inventory');
+        const moduleEntry = document.getElementById('module-entry');
+        const moduleExit = document.getElementById('module-exit');
+
+        const backToDashboard1 = document.getElementById('back-to-dashboard-1');
+        const backToDashboard2 = document.getElementById('back-to-dashboard-2');
+        const backToDashboard3 = document.getElementById('back-to-dashboard-3');
+        
+        const entryForm = document.getElementById('entry-form');
+        const exitForm = document.getElementById('exit-form');
+
+        // Manejador del evento de envío del formulario de login
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (username === 'admin' && password === 'password123') {
+                showScreen(dashboardScreen, loginScreen);
+            } else {
+                errorMessage.classList.remove('hidden');
+            }
+        });
+
+        // Manejador del evento de clic en el botón de cerrar sesión
+        logoutButton.addEventListener('click', () => showScreen(loginScreen, dashboardScreen));
+
+        // Manejadores para navegar a los módulos
+        moduleInventory.addEventListener('click', () => {
+            renderInventory(); // Renderiza la tabla antes de mostrar el inventario
+            showScreen(inventoryScreen, dashboardScreen);
+        });
+        moduleEntry.addEventListener('click', () => showScreen(entryScreen, dashboardScreen));
+        moduleExit.addEventListener('click', () => showScreen(exitScreen, dashboardScreen));
+
+        // Manejadores para volver al dashboard
+        backToDashboard1.addEventListener('click', () => showScreen(dashboardScreen, inventoryScreen));
+        backToDashboard2.addEventListener('click', () => showScreen(dashboardScreen, entryScreen));
+        backToDashboard3.addEventListener('click', () => showScreen(dashboardScreen, exitScreen));
+
+        // Manejador del formulario de entrada de materiales
+        entryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('material-name-entry').value;
+            const quantity = parseInt(document.getElementById('material-quantity-entry').value);
+            const unit = document.getElementById('material-unit-entry').value;
+            const registeringUser = document.getElementById('registering-user-entry').value;
+
+            const existingMaterial = materials.find(m => m.name.toLowerCase() === name.toLowerCase());
+            
+            if (existingMaterial) {
+                existingMaterial.quantity += quantity;
+                showModal(`Se han agregado ${quantity} ${unit} a ${name}. Registrado por: ${registeringUser}. Nueva cantidad: ${existingMaterial.quantity}.`);
+            } else {
+                const newMaterial = { id: nextMaterialId++, name, quantity, unit };
+                materials.push(newMaterial);
+                showModal(`Se ha agregado un nuevo material: ${name} con ${quantity} ${unit}. Registrado por: ${registeringUser}.`);
+            }
+            entryForm.reset();
+        });
+
+        // Manejador del formulario de salida de materiales
+        exitForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('material-name-exit').value;
+            const quantity = parseInt(document.getElementById('material-quantity-exit').value);
+            const receivingUser = document.getElementById('receiving-user-exit').value;
+            
+            const existingMaterial = materials.find(m => m.name.toLowerCase() === name.toLowerCase());
+
+            if (!existingMaterial) {
+                showModal(`Error: El material "${name}" no existe en el inventario.`);
+            } else if (existingMaterial.quantity < quantity) {
+                showModal(`Error: No hay suficiente material para retirar. Cantidad disponible de ${name}: ${existingMaterial.quantity}.`);
+            } else {
+                existingMaterial.quantity -= quantity;
+                showModal(`Se han retirado ${quantity} ${existingMaterial.unit} de ${name}. Entregado a: ${receivingUser}. Nueva cantidad: ${existingMaterial.quantity}.`);
+            }
+            exitForm.reset();
+        });
+
+        // Inicializar la aplicación con el inventario renderizado
+        renderInventory();
+    </script>
+</body>
+</html>
